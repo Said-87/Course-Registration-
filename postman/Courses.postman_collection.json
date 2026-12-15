@@ -1,0 +1,425 @@
+{
+  "info": {
+    "name": "Student Registration | Course API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3088"
+    }
+  ],
+  "item": [
+    {
+      "name": "Admin login",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"admin\",\n  \"password\": \"AdminLab4!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Valid session\", () => pm.expect(payload.token).to.be.a(\"string\"));",
+              "pm.collectionVariables.set(\"adminToken\", payload.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student login",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"SP24-BCS-088\",\n  \"password\": \"Student088!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Valid session\", () => pm.expect(payload.token).to.be.a(\"string\"));",
+              "pm.collectionVariables.set(\"studentToken\", payload.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Original record",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.collectionVariables.set(\"original\", JSON.stringify(payload));",
+              "pm.collectionVariables.set(\"changed\", payload.creditHours === 4 ? 3 : 4);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin updates credit hours",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"creditHours\": {{changed}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Updated record\", () => {",
+              "  pm.expect(payload.code).to.eql(\"CSC303\");",
+              "  pm.expect(payload.creditHours).to.eql(Number(pm.collectionVariables.get(\"changed\")));",
+              "});",
+              "pm.collectionVariables.set(\"updated\", JSON.stringify(payload));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify saved changes",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Stored course matches update\", () => pm.expect(payload).to.eql(JSON.parse(pm.collectionVariables.get(\"updated\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject course code change",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"CSC999\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Read-only code\", () => pm.expect(payload.code).to.eql(\"READ_ONLY_FIELD\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown course",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/courses/XYZ999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "XYZ999"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"semester\": 5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Missing course\", () => pm.expect(payload.message).to.eql(\"Course not found.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject student edit",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Student edit\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify rejected edits left record unchanged",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Stored course matches update\", () => pm.expect(payload).to.eql(JSON.parse(pm.collectionVariables.get(\"updated\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restore initial credits",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/courses/CSC303",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courses",
+            "CSC303"
+          ]
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"creditHours\": {{initial}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"initial\",JSON.parse(pm.collectionVariables.get(\"original\")).creditHours);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Original restored\", () => pm.expect(payload).to.eql(JSON.parse(pm.collectionVariables.get(\"original\"))));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
